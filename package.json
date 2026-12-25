@@ -1,0 +1,23 @@
+{
+  "name": "cuefold",
+  "version": "1.0.0",
+  "description": "A self-paced script and voiceover recorder for the browser.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@lucide/svelte": "^1.92.0",
+    "esbuild": "^0.27.7",
+    "fflate": "^0.8.3",
+    "svelte": "^5.61.0"
+  },
+  "private": true,
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^3.5.2"
+  }
+}
