@@ -1,6 +1,7 @@
 import { zipSync } from 'fflate'
 import { pad, slug } from './script.js'
 export const rate = 48000
+export const minTakeSeconds = 0.08
 export function wav(arrays, gap = 0) {
   const silence = Math.round(rate * gap)
   const frames = arrays.reduce((n, a) => n + a.length, 0) + Math.max(0, arrays.length - 1) * silence
@@ -42,7 +43,7 @@ export async function decode(blob) {
   }
   if (buffer.numberOfChannels > 1)
     for (let i = 0; i < samples.length; i++) samples[i] /= buffer.numberOfChannels
-  if (samples.length < rate * 0.1) throw Error('Take too short. Try reading the line again.')
+  if (samples.length < rate * minTakeSeconds) throw Error('Take too short. Try reading the line again.')
   return { samples, start: 0, end: samples.length / rate }
 }
 export const crop = (t) => t.samples.subarray(Math.round(rate * t.start), Math.round(rate * t.end))

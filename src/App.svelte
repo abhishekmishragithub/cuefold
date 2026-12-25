@@ -3,8 +3,8 @@
   import { examples } from './examples.js'
   import { parse, pad, slug, time, count, spoken, makeProject } from './script.js'
   import { unzipSync, strFromU8 } from 'fflate'
-  import { load, save } from './store.js'
-  import { rate, mix, download, decode, crop, wav } from './audio.js'
+  import { load, save, StaleProject } from './store.js'
+  import { rate, minTakeSeconds, mix, download, decode, crop, wav } from './audio.js'
   import Wave from './Wave.svelte'
   import ChevronLeft from '@lucide/svelte/icons/chevron-left'
   import ChevronRight from '@lucide/svelte/icons/chevron-right'
@@ -30,6 +30,8 @@
     project = sample(examples[0]),
     ready = false,
     storage = true,
+    conflicts = new Set(),
+    pendingSaves = 0,
     modal = '',
     dialog,
     focus = false
@@ -69,6 +71,7 @@
   function sample(row) {
     return makeProject(row[0] + ' · ' + row[1], parse(row[3]))
   }
+  $: conflict = conflicts.has(project.id)
   $: parts = project.parts
   $: idx = project.at
   $: part = parts[idx]
@@ -84,7 +87,22 @@
     if (!ready) return
     project.settings = info()
     projects = projects.map((p) => (p.id === project.id ? project : p))
-    save(project).catch(() => (storage = false))
+    const id = project.id
+    if (conflicts.has(id)) return
+    pendingSaves++
+    save(project)
+      .catch((err) => {
+        if (err instanceof StaleProject) conflicts = new Set([...conflicts, id])
+        else storage = false
+      })
+      .finally(() => {
+        pendingSaves--
+      })
+  }
+  function saveCopy() {
+    const copy = { ...project, id: crypto.randomUUID(), name: project.name + ' (copy)' }
+    projects = projects.filter((p) => p.id !== project.id)
+    selectProject(copy)
   }
   onMount(() => {
     load()
@@ -101,6 +119,7 @@
       })
       .finally(() => {
         ready = true
+        revealPart()
       })
     return () => {
       reset()
@@ -123,13 +142,18 @@
     const was = playing
     silence()
     if (was === kind) return
-    player = new Audio(URL.createObjectURL(blob))
+    const audio = new Audio(URL.createObjectURL(blob))
+    player = audio
     playing = kind
-    player.ontimeupdate = () => {
-      if (player && playing === 'take') position = player.currentTime / player.duration || 0
+    audio.ontimeupdate = () => {
+      if (player === audio && playing === 'take')
+        position = player.currentTime / player.duration || 0
     }
-    player.onended = silence
-    player.play().catch(() => {
+    audio.onended = () => {
+      if (player === audio) silence()
+    }
+    audio.play().catch(() => {
+      if (player !== audio) return
       silence()
       error = 'Playback failed. Try downloading the take.'
     })
@@ -167,15 +191,18 @@
     error = ''
     message = ''
   }
+  function revealPart() {
+    tick().then(() => {
+      stage.scrollTop = 0
+      rail?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
+    })
+  }
   function showPart(i) {
     if (busy || i < 0 || i >= parts.length) return
     close()
     project.at = i
     store()
-    tick().then(() => {
-      stage.scrollTop = 0
-      rail?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' })
-    })
+    revealPart()
   }
   function selectProject(p) {
     close()
@@ -184,17 +211,18 @@
     applySettings(p.settings)
     focus = false
     store()
-    tick().then(() => {
-      stage.scrollTop = 0
-      if (rail) rail.scrollTop = 0
-    })
+    revealPart()
   }
   async function removeProject() {
     if (!confirm('Delete this script and every take from this browser?')) return
     try {
       await save(project, true)
-    } catch {
-      storage = false
+    } catch (err) {
+      if (err instanceof StaleProject) {
+        conflicts = new Set([...conflicts, project.id])
+        error = 'Another tab changed this script. Reload before deleting it.'
+      } else error = 'Could not delete this script from browser storage.'
+      return
     }
     projects = projects.filter((p) => p.id !== project.id)
     selectProject(projects[0] || sample(examples[0]))
@@ -208,7 +236,7 @@
     project = { ...project }
     close()
     store()
-    stage.scrollTop = 0
+    revealPart()
   }
   function deletePart() {
     if (parts.length < 2 || !confirm('Delete this part and its takes?')) return
@@ -217,6 +245,7 @@
     project = { ...project }
     close()
     store()
+    revealPart()
   }
   async function importScript(file) {
     if (!file) return
@@ -225,9 +254,14 @@
       if (/\.docx$/i.test(file.name)) {
         if (file.size > 10000000) throw Error('Choose a DOCX file smaller than 10 MB.')
         const key = 'word/document.xml'
-        const xml = unzipSync(new Uint8Array(await file.arrayBuffer()), {
-          filter: (f) => f.name === key && f.originalSize < 5000000,
-        })[key]
+        let xml
+        try {
+          xml = unzipSync(new Uint8Array(await file.arrayBuffer()), {
+            filter: (f) => f.name === key && f.originalSize < 5000000,
+          })[key]
+        } catch {
+          throw Error('Could not open this Word document. Try another DOCX or paste its text.')
+        }
         if (!xml) throw Error('Could not read this Word document. Paste its text instead.')
         const raw = strFromU8(xml)
         if (/<!DOCTYPE/i.test(raw)) throw Error('Please paste this document as plain text.')
@@ -428,6 +462,12 @@
       error = 'Unable to combine this much audio. Download individual takes instead.'
     }
   }
+  function guardExit(e) {
+    if (pendingSaves || loading || state === 'live' || state === 'saving') {
+      e.preventDefault()
+      e.returnValue = true
+    }
+  }
   function keys(e) {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || modal || !ready) return
     if (e.key === 'Escape') {
@@ -436,7 +476,7 @@
       else focus = false
       return
     }
-    if (e.code === 'Space' && state !== 'idle') {
+    if ((e.code === 'Space' || e.key.toLowerCase() === 'r') && state !== 'idle') {
       e.preventDefault()
       record()
       return
@@ -455,8 +495,8 @@
   }
 </script>
 
-<svelte:window on:keydown={keys} />
-<div class="studio" class:focus>
+<svelte:window on:keydown={keys} on:beforeunload={guardExit} />
+<div class="studio" class:focus aria-busy={pendingSaves > 0}>
   <header>
     <div class="brand">Cuefold</div>
     <button
@@ -527,7 +567,13 @@
       <button class="plain" disabled={busy} on:click={() => open('examples')}>Try an example</button
       >
       <div class="fine">
-        {storage ? 'Saved in this browser' : 'Session only · export before leaving'}
+        {conflict
+          ? 'Changes unsaved in this tab'
+          : storage
+            ? pendingSaves
+              ? 'Saving…'
+              : 'Saved in this browser'
+            : 'Session only · export before leaving'}
       </div>
     </div>
   </aside>
@@ -593,6 +639,13 @@
       {/key}
     </section>
     <section class="dock">
+      {#if conflict}
+        <div class="notice warning" role="alert">
+          Another tab changed or deleted this script. Reload for the latest version or save this
+          tab’s work separately.
+          <button class="outline" disabled={busy} on:click={saveCopy}>Save a copy</button>
+        </div>
+      {/if}
       {#if error || message || !storage}<div
           role="status"
           class="notice"
@@ -607,7 +660,7 @@
           {:else if state === 'countdown'}Start in {left}
           {:else if state === 'permission'}Allow mic
           {:else if state === 'preroll'}Lead-in
-          {:else if state === 'saving' || loading}Saving…
+          {:else if state === 'saving' || loading || (pendingSaves && state === 'idle' && !playing && !!take)}Saving…
           {:else if playing}Playing
           {:else if take}Take {part.choice + 1}
           {:else}Ready{/if}
@@ -893,7 +946,7 @@
       >Start · {take.start.toFixed(2)} s<input
         type="range"
         min="0"
-        max={take.end - 0.08}
+        max={take.end - minTakeSeconds}
         step=".01"
         value={take.start}
         on:input={(e) => trim(+e.target.value, take.end)}
@@ -902,7 +955,7 @@
     <label
       >End · {take.end.toFixed(2)} s<input
         type="range"
-        min={take.start + 0.08}
+        min={take.start + minTakeSeconds}
         max={take.samples.length / rate}
         step=".01"
         value={take.end}

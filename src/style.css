@@ -230,6 +230,7 @@ nav {
   margin-inline: -4px;
 }
 .item {
+  scroll-margin-block: 4px;
   width: 100%;
   border-radius: 5px;
   gap: 13px;

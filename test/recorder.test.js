@@ -45,3 +45,20 @@ test('ZIP exports the chosen trimmed takes in script order, skipping empty parts
   assert.deepEqual(Object.keys(files), ['02-part.wav'])
   assert.equal(files['02-part.wav'].length, 44 + rate * 0.75 * 2)
 })
+test('Keep silent directions around paragraphs and at the start of a line-split script', () => {
+  const parts = parse('[Smile]\n\n# Intro\nHello!\n\n[Breath]\n\nGoodbye.\n\n[Wait]')
+  assert.deepEqual(
+    parts.map((p) => p.text),
+    ['[Smile]\nHello!', '[Breath]\nGoodbye.\n[Wait]'],
+  )
+  assert.equal(parts[0].title, 'Intro')
+  assert.equal(parse('[Softly]\nHi', 'line')[0].text, '[Softly]\nHi')
+  assert.equal(parse('[Softly]').length, 0)
+})
+test('Decode subtitle entities once, preserving literal angle brackets and plain text', () => {
+  const [p] = parse(
+    'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\n<v Lee>Hello &amp; welcome &lt;here&gt; &amp;lt;',
+  )
+  assert.equal(p.text, 'Hello & welcome <here> &lt;')
+  assert.equal(parse('Regular &amp; script')[0].text, 'Regular &amp; script')
+})

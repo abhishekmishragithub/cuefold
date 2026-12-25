@@ -14,6 +14,21 @@ export const slug = (text) =>
     .replace(/[^\p{L}\p{N}_-]+/gu, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 80) || 'Voiceover'
+const entities = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  nbsp: ' ',
+  lrm: '\u200e',
+  rlm: '\u200f',
+  quot: '"',
+  apos: "'",
+}
+function subtitleText(text) {
+  return text
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(amp|lt|gt|nbsp|lrm|rlm|quot|apos);/g, (_, key) => entities[key])
+}
 export function parse(input, mode = 'paragraph') {
   const source = input
     .replace(/^\uFEFF/, '')
@@ -22,18 +37,14 @@ export function parse(input, mode = 'paragraph') {
   const subs = /^(?:WEBVTT|(?:\d+\n)?(?:\d+:)?\d\d:\d\d[,.]\d+\s*-->)/.test(source)
   let parts = [],
     pendingTitle = '',
-    pendingNote = ''
+    pendingNote = '',
+    pendingCues = []
   for (let group of source.split(/\n[ \t]*\n+|\n(?=#{1,6}\s)/)) {
     let title = pendingTitle,
       note = pendingNote
     if (subs) {
       if (!group.includes('-->')) continue
-      group = group
-        .slice(group.indexOf('-->'))
-        .split('\n')
-        .slice(1)
-        .join(' ')
-        .replace(/<[^>]*>/g, '')
+      group = subtitleText(group.slice(group.indexOf('-->')).split('\n').slice(1).join(' '))
     }
     let lines = group
       .split('\n')
@@ -49,6 +60,7 @@ export function parse(input, mode = 'paragraph') {
       .replace(/\*\*(.*?)\*\*/g, '$1')
       .trim()
     if (!spoken(text)) {
+      if (text) pendingCues.push(text)
       pendingTitle = title
       pendingNote = note
       continue
@@ -81,17 +93,19 @@ export function parse(input, mode = 'paragraph') {
     for (let [i, txt] of blocks.entries()) {
       if (!spoken(txt)) {
         if (parts.length) parts.at(-1).text += '\n' + txt.trim()
+        else pendingCues.push(txt.trim())
         continue
       }
       parts.push({
         title: title ? title + (i ? ' · ' + (i + 1) : '') : '',
         note,
-        text: txt.trim(),
+        text: [...pendingCues.splice(0), txt.trim()].join('\n'),
         takes: [],
         choice: 0,
       })
     }
   }
+  if (parts.length && pendingCues.length) parts.at(-1).text += '\n' + pendingCues.join('\n')
   return parts
 }
 export function makeProject(name, parts) {

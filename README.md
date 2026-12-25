@@ -49,7 +49,7 @@ Already recorded on another device? Choose **Import audio** in the relevant part
 
 Scripts and takes are saved in IndexedDB in your current browser. The app has no recording server, accounts, trackers or analytics. Opening the hosted page makes a request to GitHub Pages. Cuefold uses JetBrains Mono Nerd Font if installed and bundles JetBrains Mono for everyone else. The app uses no remote fonts or scripts. For sensitive projects, download the HTML and use a dedicated browser profile offline.
 
-Export before clearing site data, switching devices or closing a private browsing window. Local storage is not a backup. Use one tab per project. Long sessions can exhaust browser memory, especially on phones. The app is designed for short takes. Exported WAVs are mono, 48 kHz, 16-bit PCM. Export includes only your chosen take for each part. Save additional takes separately if you want to keep every version.
+Export before clearing site data, switching devices or closing a private browsing window. Local storage is not a backup. If another tab changes the same script, Cuefold blocks the older tab from overwriting it. Choose **Save a copy** in that tab to keep its edits, or reload to discard them and open the latest saved project. Long sessions can exhaust browser memory, especially on phones. The app is designed for short takes. Exported WAVs are mono, 48 kHz, 16-bit PCM. Export includes only your chosen take for each part. Save additional takes separately if you want to keep every version.
 
 ## Develop
 
@@ -63,6 +63,8 @@ python3 -m http.server 4173 --bind 127.0.0.1 --directory docs
 ```
 
 Open http://localhost:4173 in a current browser. Microphone capture needs a secure context and user permission. The build bundles the UI, font, icons and ZIP support into docs/index.html. To host a fork, publish the docs directory with GitHub Pages over HTTPS.
+
+With Google Chrome installed, run `npm run test:browser` to rebuild and test recording with a simulated microphone in an isolated browser. The checks include recovering from a stale tab and reimporting an exported take.
 
 Before submitting changes, run the tests and rebuild. Also try cancelling the count-in, recording two takes, selecting the earlier one, reloading, and exporting a WAV and ZIP. Check a narrow phone width. Use a sample script in bug reports and keep personal recordings out of the repository.
 
