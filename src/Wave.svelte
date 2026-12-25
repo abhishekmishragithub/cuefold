@@ -26,12 +26,12 @@
       }
       const size = Math.max(2, Math.min(1, peak ** 0.68) * h)
       ctx.fillStyle = meter
-        ? '#d43a22'
+        ? '#e82447'
         : !data
           ? '#bcc0c2'
           : j / bars < progress
-            ? '#dc4024'
-            : '#33383a'
+            ? '#2053e8'
+            : '#657188'
       ctx.fillRect(j * 4 + 1, mid - size / 2, 2, size)
     }
   }
@@ -67,7 +67,7 @@
 <style>
   .wave {
     width: 100%;
-    height: 62px;
+    height: var(--wave-height, 62px);
     position: relative;
     overflow: hidden;
   }
@@ -78,7 +78,7 @@
     inset: 0;
   }
   span {
-    font: 11px monospace;
+    font-size: 11px;
     position: absolute;
     top: 2px;
     right: 0;
@@ -86,7 +86,7 @@
     padding: 2px;
   }
   .hot {
-    color: #c12412;
+    color: #c21839;
     font-weight: bold;
   }
 </style>

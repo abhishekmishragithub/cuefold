@@ -31,13 +31,13 @@ const result = await build({
 })
 const js = result.outputFiles[0].text.replaceAll(/<\/script/gi, '<\\/script')
 const font = readFileSync(
-  'node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2',
+  'node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
 ).toString('base64')
 const css = read('src/style.css').replace('FONTDATA', font)
 const licenses = [
   'svelte/LICENSE.md',
   '@lucide/svelte/LICENSE',
-  '@fontsource-variable/geist/LICENSE',
+  '@fontsource-variable/jetbrains-mono/LICENSE',
   'fflate/LICENSE',
 ]
   .map((file) => file + '\n' + read('node_modules/' + file))
@@ -49,7 +49,7 @@ writeFileSync(
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Read your script in short parts. Record as many takes as you like and export your voiceover. Works locally in your browser.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob: data:; img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%23191919'/%3E%3Cpath d='M8 14v8m7-15v22m7-18v14m7-10v6' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='8' fill='%23141a27'/%3E%3Cpath d='M24 13C24 5 11 5 11 14V22C11 31 24 31 24 23' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
 <title>Cuefold · Voiceover studio</title><style>${css}</style></head>
 <body><div id="app"></div><noscript>Enable JavaScript to record audio.</noscript><script>${js}</script>
 <!-- ${licenses.replaceAll('-->', '-- >')} --></body></html>\n`,

@@ -6,7 +6,6 @@
   import { load, save } from './store.js'
   import { rate, mix, download, decode, crop, wav } from './audio.js'
   import Wave from './Wave.svelte'
-  import Mic from '@lucide/svelte/icons/mic'
   import ChevronLeft from '@lucide/svelte/icons/chevron-left'
   import ChevronRight from '@lucide/svelte/icons/chevron-right'
   import ChevronDown from '@lucide/svelte/icons/chevron-down'
@@ -14,25 +13,19 @@
   import Plus from '@lucide/svelte/icons/plus'
   import Play from '@lucide/svelte/icons/play'
   import Square from '@lucide/svelte/icons/square'
-  import Pause from '@lucide/svelte/icons/pause'
   import Pencil from '@lucide/svelte/icons/pencil'
-  import Book from '@lucide/svelte/icons/book-open'
   import Folder from '@lucide/svelte/icons/folder-open'
   import Check from '@lucide/svelte/icons/check'
   import X from '@lucide/svelte/icons/x'
-  import Headphones from '@lucide/svelte/icons/headphones'
   import Settings from '@lucide/svelte/icons/settings-2'
   import Trash from '@lucide/svelte/icons/trash-2'
   import Upload from '@lucide/svelte/icons/upload'
   import List from '@lucide/svelte/icons/list'
   import ArrowRight from '@lucide/svelte/icons/arrow-right'
-  import Clock from '@lucide/svelte/icons/clock-3'
-  import Monitor from '@lucide/svelte/icons/monitor'
   import Scissors from '@lucide/svelte/icons/scissors'
   import Maximize from '@lucide/svelte/icons/maximize-2'
   import Minimize from '@lucide/svelte/icons/minimize-2'
   import Rotate from '@lucide/svelte/icons/rotate-ccw'
-  import AudioLines from '@lucide/svelte/icons/audio-lines'
   let projects = [],
     project = sample(examples[0]),
     ready = false,
@@ -465,33 +458,27 @@
 <svelte:window on:keydown={keys} />
 <div class="studio" class:focus>
   <header>
-    <div class="brand">
-      <svg width="32" height="30" viewBox="0 0 32 30" fill="none" aria-hidden="true"
-        ><path
-          d="M2 12v6m6-11v16m6-20v24m6-18v12m6-8v4"
-          stroke="currentColor"
-          stroke-width="3.6"
-          stroke-linecap="round"
-        /></svg
-      >Cuefold
-    </div>
+    <div class="brand">Cuefold</div>
+    <button
+      class="brand plain library"
+      aria-label="My scripts"
+      disabled={busy}
+      on:click={() => open('projects')}>Cuefold<ChevronDown /></button
+    >
     <button class="project plain" disabled={busy} on:click={() => open('projects')}
       ><span>{project.name}</span><ChevronDown /></button
     >
     <div class="grow"></div>
     <button class="plain guide" disabled={busy} on:click={() => open('guide')} aria-label="Guide"
-      ><Book /><span>Guide</span></button
+      >Guide</button
     >
-    <button class="outline new" disabled={busy} on:click={() => open('new')}
-      ><Plus />New script</button
-    >
-    <button class="black" disabled={busy} on:click={() => open('export')}><Download />Export</button
-    >
+    <button class="outline new" disabled={busy} on:click={() => open('new')}>New script</button>
+    <button class="black" disabled={busy} on:click={() => open('export')}>Export</button>
   </header>
   <aside>
     <div class="sidehead">
       <div class="row">
-        <h2>Script</h2>
+        <h2>Outline</h2>
         <div class="grow"></div>
         <button
           class="plain mini"
@@ -502,7 +489,7 @@
         >
       </div>
       <div class="summary">
-        {completed} of {parts.length} recorded <span>~{Math.ceil((total * 60) / speed)} sec</span>
+        {completed} of {parts.length} recorded <span>~{time(Math.ceil((total * 60) / speed))}</span>
       </div>
       <div class="progress"><i style:width={(completed / parts.length) * 100 + '%'}></i></div>
     </div>
@@ -514,19 +501,15 @@
           disabled={busy}
           on:click={() => showPart(i)}
         >
-          <span class="num">{pad(i + 1)}</span>
-          <span class="label"
-            ><strong>{nameOf(p)}</strong><small
-              >{p.takes.length
-                ? time(p.takes[p.choice].end - p.takes[p.choice].start) +
-                  ' · Take ' +
-                  (p.choice + 1)
-                : count(p.text) + ' words'}</small
-            ></span
+          <span class="num"
+            >{#if p.takes.length}<Check aria-label="Recorded" />{:else}{pad(i + 1)}{/if}</span
           >
-          {#if p.takes.length}<Check class="done" />{:else if idx === i}<AudioLines />{:else}<i
-              class="circle"
-            ></i>{/if}
+          <strong>{nameOf(p)}</strong>
+          <span class="estimate"
+            >{p.takes.length
+              ? time(p.takes[p.choice].end - p.takes[p.choice].start)
+              : Math.ceil((count(p.text) * 60) / speed) + 's'}</span
+          >
         </button>
       {/each}
     </nav>
@@ -540,21 +523,18 @@
       }}><Plus />Add part</button
     >
     <div class="sidelinks">
-      <button class="plain" disabled={busy} on:click={() => open('projects')}
-        ><Folder />My scripts</button
-      >
-      <button class="plain" disabled={busy} on:click={() => open('examples')}
-        ><Book />Try an example</button
+      <button class="plain" disabled={busy} on:click={() => open('projects')}>My scripts</button>
+      <button class="plain" disabled={busy} on:click={() => open('examples')}>Try an example</button
       >
       <div class="fine">
-        <Monitor />{storage ? 'Saved in this browser' : 'Session only · export before leaving'}
+        {storage ? 'Saved in this browser' : 'Session only · export before leaving'}
       </div>
     </div>
   </aside>
   <main>
     <div class="tools row">
       <button class="plain partbtn" disabled={busy} on:click={() => open('parts')}
-        ><List />Part {pad(idx + 1)} / {pad(parts.length)}</button
+        ><List />Part {pad(idx + 1)} <span>/ {pad(parts.length)}</span></button
       >
       <button
         class="plain edit"
@@ -597,21 +577,20 @@
       >
     </div>
     <section class="reader" bind:this={stage} aria-label="Reading pane">
-      <div class="page">
-        <div class="meta">
-          <span>{part.title || 'Part ' + pad(idx + 1)}</span><i></i>{count(part.text)} words<i
-          ></i>~{Math.ceil((count(part.text) * 60) / speed)} sec
+      {#key project.id + '/' + idx}<div class="page">
+          <div class="meta">
+            <span>{part.title || 'Part ' + pad(idx + 1)}</span><i></i>{count(part.text)} words<i
+            ></i>~{Math.ceil((count(part.text) * 60) / speed)} sec
+          </div>
+          {#if part.note}<div class="direction">{part.note}</div>{/if}
+          <div class="words" style:--scale={size}>
+            {#each preview as text}
+              {#if text.startsWith('[')}<span class="pause">{text.slice(1, -1)}</span>
+              {:else}<span>{text.trim()}</span>{/if}
+            {/each}
+          </div>
         </div>
-        {#if part.note}<div class="direction">{part.note}</div>{/if}
-        <div class="words" style:--scale={size}>
-          {#each preview as text}
-            {#if text.startsWith('[')}<span class="pause"
-                ><Pause size={12} fill="currentColor" />{text.slice(1, -1)}</span
-              >
-            {:else}<span>{text.trim()}</span>{/if}
-          {/each}
-        </div>
-      </div>
+      {/key}
     </section>
     <section class="dock">
       {#if error || message || !storage}<div
@@ -622,7 +601,7 @@
           {error ||
             (!storage ? 'Storage unavailable. Download your work before closing.' : message)}
         </div>{/if}
-      <div class="meter row">
+      <div class="meter row" class:active={!!take || state === 'live'}>
         <div class="status" class:hot={state !== 'idle'} aria-live="polite">
           {#if state === 'live'}<i></i> Recording
           {:else if state === 'countdown'}Start in {left}
@@ -631,16 +610,20 @@
           {:else if state === 'saving' || loading}Saving…
           {:else if playing}Playing
           {:else if take}Take {part.choice + 1}
-          {:else}<Mic />Ready{/if}
+          {:else}Ready{/if}
         </div>
-        <div class="track">
-          <Wave
-            {samples}
-            {analyser}
-            live={state === 'live'}
-            position={playing === 'take' ? position : 0}
-          />
-        </div>
+        {#if take || state === 'live'}
+          <div class="track">
+            <Wave
+              {samples}
+              {analyser}
+              live={state === 'live'}
+              position={playing === 'take' ? position : 0}
+            />
+          </div>
+        {:else}
+          <span class="quiet" aria-hidden="true">/</span>
+        {/if}
         <span class="duration"
           >{time(state === 'live' ? elapsed : take ? take.end - take.start : 0)}</span
         >
@@ -648,9 +631,10 @@
       <div class="transport">
         <button
           class="plain back"
+          title="Previous part (←)"
           aria-label="Previous part"
           disabled={busy || idx === 0}
-          on:click={() => showPart(idx - 1)}><ChevronLeft /><span>Previous</span></button
+          on:click={() => showPart(idx - 1)}><ChevronLeft /></button
         >
         <button
           class="record"
@@ -660,24 +644,28 @@
         >
           {#if state === 'live'}<Square fill="currentColor" />Stop
           {:else if state !== 'idle'}{state === 'saving' ? 'Saving…' : 'Cancel'}
-          {:else}<i></i>{take ? 'Record again' : 'Record'} <kbd>R</kbd>{/if}
+          {:else}<i></i>{take ? 'Record again' : 'Record'} <kbd aria-hidden="true">R</kbd>{/if}
         </button>
         {#if idx === parts.length - 1}<button
-            class="plain next"
+            class="plain finish"
             disabled={busy}
-            on:click={() => open('export')}>Finish<Download /></button
+            on:click={() => open('export')}>Finish</button
           >
-        {:else}<button class="plain next" disabled={busy} on:click={() => showPart(idx + 1)}
-            ><span>Next part</span><ChevronRight /></button
+        {:else}<button
+            class="plain next"
+            title="Next part (→)"
+            aria-label="Next part"
+            disabled={busy}
+            on:click={() => showPart(idx + 1)}><ChevronRight /></button
           >{/if}
       </div>
-      <div class="takebar row">
+      <div class="takebar row" class:review={!!take}>
         {#if take}
           <button class="plain" disabled={busy} on:click={() => listen(take)}
             >{#if playing === 'take'}<Square />Stop{:else}<Play />Play{/if}</button
           >
           <button class="plain" disabled={busy} on:click={() => open('takes')}
-            ><Headphones />{part.takes.length}
+            >{part.takes.length}
             {part.takes.length === 1 ? 'take' : 'takes'}<ChevronDown /></button
           >
           <button class="plain" disabled={busy} on:click={() => open('trim')}
@@ -693,11 +681,10 @@
             ><Download /></button
           >
         {:else}
-          <span class="hint"
-            ><Clock />{delay ? delay + 's count-in' : 'No count-in'} · Read at your own pace</span
+          <button class="plain hint" disabled={busy} on:click={() => open('settings')}
+            >{delay ? delay + 's count-in' : 'No count-in'}<ChevronDown /></button
           >
         {/if}
-        <div class="grow"></div>
         <button
           class="plain upload"
           title="Import audio for this part"

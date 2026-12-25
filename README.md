@@ -11,10 +11,10 @@ Cuefold is a small Svelte app for people who prefer to set their own pace. It ru
 1. Start with **The last ferry**. Read the big text straight through once, then try the pause on the second take. The small notes are silent.
 2. Press **Record** or **R**. Allow microphone access and wait for **Recording**. Press **R** again to stop.
 3. Choose **Record again** and change your delivery. Open **2 takes** to compare and select one. **Trim** cuts an inhale or a click without destroying the original.
-4. Press **Next part** when you are ready. Enable the lead-in in **Settings** to hear the last two seconds of the previous part before your count-in. Headphones help.
+4. Press the right arrow beside **Record** when you are ready. Enable the lead-in in **Settings** to hear the last two seconds of the previous part before your count-in. Headphones help.
 5. Choose **Export** to preview the selected takes, set the silence between them, and save one WAV or a ZIP of individual WAV files. Missing parts are skipped. The ZIP keeps the original part numbers.
 
-On a phone, tap the part number to open the script list. **Guide** includes examples and shortcuts. Use the left and right arrow keys to switch parts on desktop.
+On a phone, tap **Cuefold** to open your saved scripts, or tap the part number to switch parts. **Guide** includes examples and shortcuts. Use the left and right arrow keys to switch parts on desktop.
 
 ## Bring your own script
 
@@ -47,7 +47,7 @@ Already recorded on another device? Choose **Import audio** in the relevant part
 
 ## Where your work lives
 
-Scripts and takes are saved in IndexedDB in your current browser. The app has no recording server, accounts, trackers or analytics. Opening the hosted page makes a request to GitHub Pages. The app uses no remote fonts or scripts. For sensitive projects, download the HTML and use a dedicated browser profile offline.
+Scripts and takes are saved in IndexedDB in your current browser. The app has no recording server, accounts, trackers or analytics. Opening the hosted page makes a request to GitHub Pages. Cuefold uses JetBrains Mono Nerd Font if installed and bundles JetBrains Mono for everyone else. The app uses no remote fonts or scripts. For sensitive projects, download the HTML and use a dedicated browser profile offline.
 
 Export before clearing site data, switching devices or closing a private browsing window. Local storage is not a backup. Use one tab per project. Long sessions can exhaust browser memory, especially on phones. The app is designed for short takes. Exported WAVs are mono, 48 kHz, 16-bit PCM. Export includes only your chosen take for each part. Save additional takes separately if you want to keep every version.
 
@@ -68,4 +68,4 @@ Before submitting changes, run the tests and rebuild. Also try cancelling the co
 
 ## License
 
-[MIT](LICENSE). Third-party licenses for Svelte, Lucide, Geist and fflate are included in the built HTML.
+[MIT](LICENSE). Third-party licenses for Svelte, Lucide, JetBrains Mono and fflate are included in the built HTML.
